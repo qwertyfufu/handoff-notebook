@@ -1,0 +1,63 @@
+# The handoff notebook plus Caddy for HTTPS. Set your host name in docker/.env (copy docker/.env.example), then from the repository root:
+#   docker compose -f docker/compose.yml up -d --build
+#   docker compose -f docker/compose.yml exec handoff python handoffctl.py enroll
+# Ports 80 and 443 must be free on this machine and your DNS record must point at it.
+services:
+  handoff:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    restart: unless-stopped
+    environment:
+      HANDOFF_PUBLIC_URL: https://${HANDOFF_NAME:?set HANDOFF_NAME in docker/.env}
+      HANDOFF_ALLOWED_HOSTS: ${HANDOFF_NAME}
+      HANDOFF_OAUTH: "1"
+      HANDOFF_REGISTRATION: armed
+      HANDOFF_BIND: 0.0.0.0          # inside the container only; nothing publishes this port to the outside
+      HANDOFF_PORT: "8765"
+      HANDOFF_DB: /data/handoff.db
+      HANDOFF_OAUTH_DB: /data/oauth.db
+      HANDOFF_TOKENS: /data/tokens.json
+      HANDOFF_OWNER: /data/owner.json
+      HANDOFF_ALERT_LOG: /data/events.log
+      HANDOFF_PEPPER_FILE: /secret/pepper
+      HANDOFF_ALLOW_LOOPBACK: "1"
+    volumes:
+      - handoff-data:/data
+      - handoff-secret:/secret
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 768m                  # checking a passphrase needs 128 MiB for a moment
+    pids_limit: 64
+    networks: [internal]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      HANDOFF_NAME: ${HANDOFF_NAME}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+      - caddy-logs:/var/log/caddy
+    networks: [internal, public]
+    depends_on: [handoff]
+
+networks:
+  internal:
+    internal: true                   # the notebook container has no route to the internet
+  public: {}
+
+volumes:
+  handoff-data: {}
+  handoff-secret: {}
+  caddy-data: {}
+  caddy-config: {}
+  caddy-logs: {}

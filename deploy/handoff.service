@@ -1,0 +1,59 @@
+# The handoff notebook server, sandboxed. Installed by deploy/install.sh as /etc/systemd/system/handoff.service.
+# Listens on 127.0.0.1 only (your reverse proxy is the only thing that talks to it). Cannot reach any network except loopback, cannot see
+# the rest of the disk or other users' files, cannot gain privileges, and is killed if it grows past its memory limit.
+[Unit]
+Description=Handoff notebook (MCP server)
+After=network.target
+
+[Service]
+Type=simple
+User=handoff
+Group=handoff
+EnvironmentFile=/etc/handoff.env
+WorkingDirectory=/opt/handoff
+ExecStart=/opt/handoff/.venv/bin/python -m handoff.serve
+Restart=on-failure
+RestartSec=5
+StateDirectory=handoff
+StateDirectoryMode=0700
+UMask=0077
+
+# --- sandbox (each line was chosen on purpose; deploy/sandbox-selftest.py proves the code runs under the process-level ones)
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectProc=invisible
+ProcSubset=pid
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+KeyringMode=private
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+# the server never needs to call out: loopback only (blocks data theft and server-side request tricks even if the code were fooled)
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+# --- limits (checking a passphrase needs 128 MiB for a moment)
+MemoryMax=768M
+TasksMax=64
+LimitNOFILE=1024
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target

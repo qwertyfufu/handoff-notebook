@@ -1,0 +1,42 @@
+# Caddy config for docker/compose.yml. The host name comes from HANDOFF_NAME in docker/.env.
+{$HANDOFF_NAME} {
+	log {
+		output file /var/log/caddy/handoff-access.log {
+			roll_size 10MiB
+			roll_keep 5
+			roll_keep_for 720h
+		}
+		format filter {
+			wrap json
+			fields {
+				# one-time ids and authorization codes travel in query strings, Referer and Location headers: none of them may reach the log
+				request>uri regexp "\?.*$" ""
+				request>headers>Referer delete
+				request>headers>Cookie delete
+				request>headers>Authorization delete
+				resp_headers>Location delete
+				resp_headers>Set-Cookie delete
+			}
+		}
+	}
+	encode zstd gzip
+	request_body {
+		max_size 1MB
+	}
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+	}
+	reverse_proxy handoff:8765 {
+		flush_interval -1
+		transport http {
+			dial_timeout 3s
+			response_header_timeout 60s
+		}
+	}
+	handle_errors {
+		respond "The handoff notebook is not running." 503
+	}
+}

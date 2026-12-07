@@ -1,0 +1,25 @@
+# Forwards handoff alerts (new connector registered, approval, lock-out, replayed token ...) to your sender command (HW_NOTIFY). Installed as /etc/systemd/system/handoff-alert-watch.service.
+[Unit]
+Description=Handoff notebook alert forwarder
+After=network-online.target handoff.service
+
+[Service]
+# Point this at your own sender if it is not /usr/local/bin/handoff-notify:
+#Environment=HW_NOTIFY=/usr/local/bin/my-sender
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/sbin/handoff-alert-watch
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryMax=64M
+
+[Install]
+WantedBy=multi-user.target

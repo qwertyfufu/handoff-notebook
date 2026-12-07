@@ -1,0 +1,16 @@
+# Never commit data or secrets
+data/
+*.db
+*.db-*
+tokens.json
+owner.json
+pepper
+*.token
+my-token
+events.log
+docker/.env
+# Local environment and test output
+.venv/
+__pycache__/
+.pytest_cache/
+audit/

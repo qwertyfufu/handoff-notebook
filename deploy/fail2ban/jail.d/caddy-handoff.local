@@ -1,0 +1,16 @@
+# 10 refused sign-in or registration answers in 10 minutes -> banned from the web ports for 1 hour (doubling, up to a week).
+# Add your own fixed addresses to ignoreip so you cannot lock yourself out.
+[caddy-handoff-auth]
+enabled  = true
+filter   = caddy-handoff-auth
+logpath  = /var/log/caddy/handoff-access.log
+backend  = polling
+port     = http,https
+protocol = tcp
+maxretry = 10
+findtime = 10m
+bantime  = 1h
+bantime.increment = true
+bantime.factor    = 2
+bantime.maxtime   = 1w
+ignoreip = 127.0.0.1/8 ::1
