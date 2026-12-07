@@ -12,10 +12,32 @@ It is a **notebook, not an agent**. It has four tools and nothing else:
 | `save_handoff(project, summary, next_steps)` | stores a new version (old versions are kept) |
 | `search_notes(query)` | plain text search |
 
-It never runs commands, reads files or fetches URLs.
+It never runs commands, reads files, fetches URLs or touches other systems.
 
-**What it does not do:** it does not sync chats. Each assistant only knows what is saved to the notebook, and only when you tell it to read or save
-(a standing instruction in each app makes that a one-line request, see [docs/USAGE.md](docs/USAGE.md)).
+## How it works
+
+![One app saves a briefing and the other picks it up](docs/handoff-flow.png)
+
+You tell one app to **hand off** and it saves a briefing for a project. Later you tell another app to **pick up** and it reads that briefing and carries on.
+Every save is a new version, and older versions stay on the server and can be restored. Reading shows only the latest version, so each handoff is written
+as a complete briefing (summary up to 8,000 characters, next steps up to 4,000).
+
+## Apps that can use it
+
+| App | How it signs in | Suggested access |
+|---|---|---|
+| claude.ai and the Claude apps | OAuth, approved with passphrase + authenticator code | read + write |
+| ChatGPT | OAuth, approved with passphrase + authenticator code | read + write |
+| Claude Code | static token made with `handoffctl new-token` | read + write |
+| Gemini CLI and other MCP clients | OAuth where supported, otherwise a static token | read-only |
+| Local or uncensored models | static token | read-only |
+
+## What it does not do
+
+- **No chat sync.** Only saved handoffs are shared. Chat histories stay inside each app.
+- **Nothing automatic.** An app reads or saves only when told to. A standing instruction in each app turns that into one short request, such as "pickup my-project" (text in [docs/USAGE.md](docs/USAGE.md)).
+- **No protection from approving the wrong page.** If you approve a consent page you did not start, that app gets in. Approve only connections you just began.
+- **Notes go to the AI providers.** Whatever is saved is sent to the next assistant that reads it. Never store passwords, keys, addresses, ID or financial details.
 
 ## Security, in short
 
